@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How Noise-Canceling Headphones Work</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      color: #111111;
+      background-color: #ffffff;
+      margin: 0;
+      padding: 36px 24px;
+      max-width: 680px;
+      text-align: left;
+    }
+
+    h1 {
+      font-size: 2rem;
+      line-height: 1.2;
+      margin-top: 0;
+      margin-bottom: 28px;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-top: 40px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      margin-top: 0;
+      margin-bottom: 16px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 20px 0;
+    }
+
+    .widget {
+      border: 1px solid #cccccc;
+      padding: 16px;
+      margin: 24px 0;
+      text-align: left;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 160px;
+      background-color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    label {
+      font-size: 0.95rem;
+    }
+
+    input[type="range"] {
+      width: 260px;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    button {
+      padding: 7px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background-color: #111111;
+      color: #ffffff;
+      border: none;
+    }
+
+    .legend {
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .dot-noise { color: #d9381e; font-weight: bold; }
+    .dot-anti { color: #1e6bd9; font-weight: bold; }
+    .dot-result { color: #111111; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h1>How Noise-Canceling Headphones Work</h1>
+
+  <h2>1. Sound is just moving air</h2>
+  <p>
+    When something makes a noise, it pushes the air around it. Those pushes travel through the room like ripples in water until they hit your ears.
+  </p>
+
+  <img src="images/sound-wave.png" alt="Air molecules moving as a sound wave">
+
+  <h2>2. Adding sound to make silence</h2>
+  <p>
+    Usually, two sounds together just get louder. If the waves line up, they stack up into a bigger wave.
+  </p>
+  <p>
+    Noise-canceling headphones flip that trick around. They play a second sound wave that is completely upside down. When a push from the outside noise meets a pull from the headphones, they cancel each other out and the air goes still.
+  </p>
+
+  <div class="widget">
+    <div class="legend">
+      <span class="dot-noise">■ Outside noise</span> &nbsp;|&nbsp;
+      <span class="dot-anti">■ Anti-noise</span> &nbsp;|&nbsp;
+      <span class="dot-result">■ What you hear</span>
+    </div>
+
+    <canvas id="waveCanvas" width="640" height="160"></canvas>
+
+    <div class="controls">
+      <label for="phaseSlider">Flip the wave: <span id="phaseValue">0</span>°</label>
+      <input type="range" id="phaseSlider" min="0" max="360" value="0">
+      <button id="cancelBtn" type="button">Flip 180°</button>
+    </div>
+  </div>
+
+  <h2>3. What happens inside the headphone</h2>
+  <p>
+    Real noise changes every split second, so your headphones have to keep up live:
+  </p>
+  <ol>
+    <li>A tiny mic on the outside listens to the noise coming in.</li>
+    <li>A chip inside flips that sound wave upside down.</li>
+    <li>The speaker plays the flipped wave right before the noise hits your ear.</li>
+  </ol>
+
+  <img src="images/headphone-diagram.png" alt="Inside a noise-canceling headphone">
+
+  <h2>4. Why you can still hear people talking</h2>
+  <p>
+    Low, steady rumbles like an airplane engine have long, slow waves. Even if the headphone chip is a tiny bit late, the waves still line up pretty well and cancel out.
+  </p>
+  <p>
+    Voices and sudden sounds have super fast, tight waves. Being even slightly late means the waves miss each other, which is why headphones still need thick foam pads to block out people talking.
+  </p>
+
+  <img src="images/low-vs-high-freq.png" alt="Low frequency vs high frequency waves">
+
+  <script>
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('phaseSlider');
+    const phaseValue = document.getElementById('phaseValue');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    let time = 0;
+
+    cancelBtn.addEventListener('click', () => {
+      slider.value = 180;
+      phaseValue.textContent = 180;
+    });
+
+    slider.addEventListener('input', () => {
+      phaseValue.textContent = slider.value;
+    });
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const midY = canvas.height / 2;
+      const amplitude = 32;
+      const frequency = 0.03;
+      const phaseRad = (Number(slider.value) * Math.PI) / 180;
+
+      ctx.strokeStyle = '#eeeeee';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(canvas.width, midY);
+      ctx.stroke();
+
+      // Outside noise
+      ctx.strokeStyle = '#d9381e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < canvas.width; x++) {
+        const y = midY + Math.sin(x * frequency + time) * amplitude;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Anti-noise
+      ctx.strokeStyle = '#1e6bd9';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < canvas.width; x++) {
+        const y = midY + Math.sin(x * frequency + time + phaseRad) * amplitude;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Result
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 0; x < canvas.width; x++) {
+        const y1 = Math.sin(x * frequency + time) * amplitude;
+        const y2 = Math.sin(x * frequency + time + phaseRad) * amplitude;
+        const y = midY + (y1 + y2) * 0.6;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      time += 0.04;
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  </script>
+
+</body>
+</html>
